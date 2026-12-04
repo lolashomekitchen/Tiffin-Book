@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiffin Book</title>
+<meta name="theme-color" content="#3a2418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain words, one job per screen, made for a busy kitchen owner
+   IDEA: the delivery register a tiffin kitchen keeps by the door
+   PICTURE: today's list itself: big cards grouped by area, one big Delivered button each
+   COLOUR+TYPE: tamarind header, turmeric accent, Indian veg/non-veg marks; Mukta throughout
+   LAYOUT: phone-first single column, bottom tabs, forms slide up from the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#14100d);--card:light-dark(#fff,#221b16);--ink:light-dark(#24170f,#f4ede5);--mut:light-dark(#6e5e52,#b3a497);--line:light-dark(#e5dcd1,#3b3028);--top:#3a2418;--acc:#f2b705;--veg:#1b873f;--nv:#a8321e;--ok:light-dark(#e2f3e6,#163020);--okt:light-dark(#156a30,#86dba0);--due:light-dark(#fce6e3,#3a1714);--duet:light-dark(#a3221a,#ff9e95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Mukta,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--top);color:#fff;padding:14px 0 12px}
+header .wrap{display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;font-weight:800;margin:0;flex:1;line-height:1.1}
+header h1 small{display:block;font-size:13px;font-weight:400;color:#e9d9c8}
+.gear{background:transparent;border:1px solid #8a6a55;border-radius:10px;color:#fff;min-height:44px;padding:0 14px;font-size:15px}
+.note{font-size:13px;color:#e9d9c8;margin-top:2px}.note.bad{color:#ffb4a8}
+</style>
+<header><div class="wrap"><h1 id="bn">Tiffin Book<small id="sync">Opening…</small></h1><button class="gear" data-act="settings">Settings</button></div></header>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{border:0;background:none;min-height:64px;font-size:16px;font-weight:600;color:var(--mut);border-top:4px solid transparent}
+.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
+.tabs b{display:block;font-size:13px;font-weight:600;color:var(--duet)}
+</style>
+<nav class="tabs" aria-label="Main"><button data-act="tab" data-id="today">Today</button><button data-act="tab" data-id="cust">Customers</button><button data-act="tab" data-id="money">Money<b id="duetab"></b></button></nav>
+
+<style>
+main{padding:14px 0 20px}
+.datebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datebar strong{flex:1;text-align:center;font-size:19px}
+.sq{min-width:48px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px}
+.pill{border-radius:999px;border:1px solid var(--line);background:var(--card);min-height:40px;padding:0 14px;font-size:15px}
+.meals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.meals button{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:16px;line-height:1.15}
+.meals button span{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.meals button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#24170f}
+.meals button[aria-pressed=true] span{color:#3a2418}
+.sum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;color:var(--mut);margin:0 2px 12px}
+.sum b{color:var(--ink)}
+.area{font-size:14px;font-weight:800;color:var(--mut);margin:18px 4px 6px;text-transform:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.card.done{border-color:var(--veg)}
+.r1{display:flex;align-items:center;gap:10px}
+.r1 h3{margin:0;font-size:20px;flex:1;line-height:1.2}
+.pr{font-size:19px;white-space:nowrap}
+.ad{margin:2px 0 8px;color:var(--mut);font-size:15px}
+.r3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.ph,.wa{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:15px;white-space:nowrap}
+.wa{color:var(--okt)}
+.bd{font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.bd.due{background:var(--due);color:var(--duet)}.bd.ok{background:var(--ok);color:var(--okt)}.bd.mu{background:var(--line);color:var(--mut)}
+.big{width:100%;min-height:54px;border-radius:12px;border:2px solid var(--ink);background:transparent;font-size:18px;font-weight:800}
+.big.on{background:var(--veg);border-color:var(--veg);color:#fff}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:44px;font-size:15px;padding:0}
+.mk{flex:none;width:18px;height:18px;border:2px solid var(--veg);border-radius:3px;display:inline-grid;place-items:center}
+.mk::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--veg)}
+.mk.n{border-color:var(--nv)}.mk.n::after{border-radius:0;background:var(--nv);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:22px;margin:0 0 6px}
+.main{display:block;width:100%;min-height:56px;border-radius:14px;border:0;background:var(--acc);color:#24170f;font-weight:800;font-size:18px;margin:10px 0}
+.sec{display:block;width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;margin:8px 0}
+.search{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:17px}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;width:100%;text-align:left;min-height:64px}
+.row .t{flex:1}.row .t b{display:block;font-size:18px}.row .t small{color:var(--mut);font-size:14px}
+.ml{font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.hero{background:var(--top);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+.hero .n{font-size:clamp(36px,10vw,52px);font-weight:800;line-height:1}
+.hero p{margin:4px 0 0;color:#e9d9c8;font-size:15px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.acts .wa,.acts button{justify-content:center;min-height:48px;border-radius:12px;font-weight:600;font-size:15px}
+.acts button{border:2px solid var(--ink);background:transparent}
+h2.h{font-size:18px;margin:22px 2px 8px}
+</style>
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(20,12,6,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#ov[hidden]{display:none}
+#sh{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+#sh h2{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:10px}
+#sh h2 span{flex:1}
+label.f{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+.in{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:17px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tg{min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.tg[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff6d6,#3a2f10)}
+.mr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-bottom:8px;align-items:center}
+.mr .in{text-align:right}.mr.off .in{opacity:.4}
+.err{color:var(--duet);font-size:15px;min-height:1px;margin:6px 0 0}
+.hist{font-size:15px;border-top:1px solid var(--line)}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.hist .pos{color:var(--okt);font-weight:600}
+.x{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.dang{color:var(--duet);border-color:var(--duet)}
+textarea.in{min-height:140px;padding:10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;z-index:30;max-width:90vw;text-align:center}
+#toast[hidden]{display:none}
+</style>
+<div id="ov" hidden><div id="sh" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pdate = s => { const [a,b,c] = String(s).split('-').map(Number); return new Date(a,b-1,c); };
+const nice = s => { const d = pdate(s); return isNaN(d) ? String(s) : d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}); };
+const rs = n => '₹' + Math.round(Math.abs(n)).toLocaleString('en-IN');
+const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const MEALS = {B:'Breakfast', L:'Lunch', D:'Dinner'};
+const AREAS = ['Sai Baba Colony','RS Puram','Gandhipuram','PN Pudur','Uppilipalayam'];
+const LK = 'tiffinbook.gh.v1';
+
+let S = {cust:{}, dl:{}, ex:{}, pay:{}, cfg:{}}, outbox = [], conf = {url:'', key:''};
+let syncing = false, again = false, lastOk = 0, lastErr = '', skipped = false;
+const today = ymd(new Date());
+let tab = 'today', date = today, q = '', showPaused = false;
+const hr = new Date().getHours() + new Date().getMinutes()/60;
+let meal = hr < 10.5 ? 'B' : hr < 16 ? 'L' : 'D';
+
+const cfg = () => Object.assign({name:'Tiffin Book', B:45, L:70, D:50}, S.cfg.main || {});
+const price = (c, m) => Number(c.p && c.p[m] != null ? c.p[m] : cfg()[m]) || 0;
+const phone = p => String(p||'').replace(/\D/g,'');
+const fmtPh = p => p.length === 10 ? p.slice(0,5) + ' ' + p.slice(5) : p;
+const wa = (p, msg) => `https://wa.me/91${phone(p)}${msg ? '?text=' + encodeURIComponent(msg) : ''}`;
+const dkey = (d, id, m) => `${d}_${id}_${m}`;
+
+/* ---------- storage: this phone first, then Google Sheet ---------- */
+function persist(){ try{ localStorage.setItem(LK, JSON.stringify({S, outbox, conf, lastOk, skipped})); }catch(e){ toast('Phone storage is full. Copy a backup from Settings.'); } }
+function load(){ try{ const j = JSON.parse(localStorage.getItem(LK) || 'null'); if (j) { S = norm(j.S); outbox = j.outbox || []; conf = j.conf || conf; lastOk = j.lastOk || 0; skipped = !!j.skipped; } }catch(e){} }
+function norm(d){ d = d || {}; ['cust','dl','ex','pay','cfg'].forEach(k => d[k] = d[k] || {}); return d; }
+function applyOps(st, ops){ for (const o of ops) { st[o.coll] = Object.assign({}, st[o.coll]); if (o.op === 'del') delete st[o.coll][o.id]; else st[o.coll][o.id] = o.data; } return st; }
+let st;
+function change(op){ applyOps(S, [op]); outbox.push(op); persist(); render(); clearTimeout(st); st = setTimeout(sync, 1200); }
+const put = (coll, id, data) => change({op:'put', coll, id, data});
+const del = (coll, id) => change({op:'del', coll, id});
+
+async function call(url, key, ops){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({key, ops})});
+  const t = await r.text(); try { return JSON.parse(t); } catch(e) { throw {kind:'link'}; }
+}
+async function sync(){
+  if (!conf.url) { status(); return; }
+  if (syncing) { again = true; return; }
+  syncing = true; status();
+  const sent = outbox.slice(0, 200);
+  try {
+    const j = await call(conf.url, conf.key, sent);
+    if (!j.ok) lastErr = j.error === 'wrong_pin' ? 'Wrong PIN. Fix it in Settings.' : 'Google Sheet problem: ' + String(j.error).slice(0,80);
+    else { outbox = outbox.slice(sent.length); S = applyOps(norm(j.data), outbox); lastOk = Date.now(); lastErr = ''; if (outbox.length) again = true; }
+  } catch(e) { lastErr = e && e.kind === 'link' ? 'Cannot open your Google Sheet link. Check Settings.' : 'offline'; }
+  syncing = false; persist(); render(); status();
+  if (again) { again = false; setTimeout(sync, 400); }
+}
+function status(){
+  const n = outbox.length, w = n === 1 ? '1 change' : n + ' changes'; let t, bad = false;
+  if (!conf.url) { t = 'Saved on this phone only · connect Google Sheet in Settings'; bad = true; }
+  else if (lastErr && lastErr !== 'offline') { t = lastErr; bad = true; }
+  else if (syncing) t = 'Saving to Google Sheet…';
+  else if (lastErr === 'offline' || !navigator.onLine) { t = n ? `Offline · ${w} will save when internet is back` : 'Offline · everything is saved'; bad = n > 0; }
+  else if (n) t = `${w} waiting to save`;
+  else t = 'Saved to Google Sheet' + (lastOk ? ' · ' + new Date(lastOk).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}) : '');
+  const s = $('#sync'); s.textContent = t; s.className = bad ? 'note bad' : 'note';
+}
+
+/* ---------- money maths ---------- */
+function ledger(){
+  const L = {}; const g = id => L[id] || (L[id] = {meals:0, charged:0, paid:0, due:0});
+  for (const o of Object.values(S.dl)) { const x = g(o.c); x.meals++; x.charged += Number(o.p) || 0; }
+  for (const p of Object.values(S.pay)) g(p.c).paid += Number(p.a) || 0;
+  for (const x of Object.values(L)) x.due = x.charged - x.paid;
+  return L;
+}
+const badge = x => !x || (!x.meals && !x.paid) ? '<span class="bd mu">New</span>'
+  : x.due > 0 ? `<span class="bd due">${rs(x.due)} due</span>`
+  : x.due < 0 ? `<span class="bd ok">${rs(x.due)} advance</span>` : '<span class="bd ok">Paid up</span>';
+const mark = c => `<span class="mk ${c.v === 'N' ? 'n' : ''}" title="${c.v === 'N' ? 'Non-veg' : 'Veg'}"></span>`;
+
+function onMeal(d, m){
+  const ids = new Set();
+  for (const [id,c] of Object.entries(S.cust)) if (c.on !== false && (c.m || []).includes(m)) ids.add(id);
+  for (const o of Object.values(S.ex)) if (o.d === d && o.m === m) ids.add(o.c);
+  for (const o of Object.values(S.dl)) if (o.d === d && o.m === m) ids.add(o.c);
+  return [...ids].filter(id => S.cust[id]).map(id => ({id, c:S.cust[id]}));
+}
+
+/* ---------- screens ---------- */
+function vToday(L){
+  const list = onMeal(date, meal), isDone = id => !!S.dl[dkey(date,id,meal)];
+  let h = `<div class="datebar"><button class="sq" data-act="day" data-id="-1" aria-label="Previous day">‹</button><strong>${date === today ? 'Today, ' : ''}${esc(nice(date))}</strong><button class="sq" data-act="day" data-id="1" aria-label="Next day">›</button></div>`;
+  if (date !== today) h += `<p style="text-align:center;margin:-4px 0 10px"><button class="pill" data-act="day" data-id="0">Back to today</button></p>`;
+  h += '<div class="meals">' + Object.entries(MEALS).map(([k,n]) => `<button data-act="meal" data-id="${k}" aria-pressed="${k===meal}">${n}<span>${onMeal(date,k).length} people</span></button>`).join('') + '</div>';
+  if (!Object.keys(S.cust).length) {
+    if (!conf.url && !skipped) return h + `<div class="empty"><h2>Welcome</h2><p>Connect your Google Sheet first, so every customer and payment is saved there too. On a second phone, connect the same sheet to see the same book.</p><button class="main" data-act="settings">Connect Google Sheet</button><button class="sec" data-act="skip">Skip for now – use on this phone only</button></div>`;
+    return h + `<div class="empty"><h2>No customers yet</h2><p>Add the people you cook for. Then they show up here every day for the meals they take.</p><button class="main" data-act="addc">+ Add your first customer</button></div>`;
+  }
+  const veg = list.filter(x => x.c.v !== 'N').length, nd = list.filter(x => isDone(x.id)).length;
+  const amt = list.reduce((s,x) => s + (isDone(x.id) ? Number(S.dl[dkey(date,x.id,meal)].p) || 0 : price(x.c,meal)), 0);
+  h += `<div class="sum"><span><b>${list.length}</b> to deliver</span><span><span class="mk"></span> <b>${veg}</b> veg</span><span><span class="mk n"></span> <b>${list.length-veg}</b> non-veg</span><span><b>${nd}</b> delivered</span><span><b>${rs(amt)}</b> total</span></div>`;
+  if (!list.length) h += `<div class="empty"><p>Nobody takes ${MEALS[meal].toLowerCase()} on this day.</p></div>`;
+  const groups = {};
+  list.sort((a,b) => (a.c.n||'').localeCompare(b.c.n||'')).forEach(x => (groups[x.c.a || 'No area'] ||= []).push(x));
+  for (const a of Object.keys(groups).sort()) {
+    h += `<h2 class="area">${esc(a)} · ${groups[a].length}</h2>`;
+    h += groups[a].map(({id,c}) => {
+      const k = dkey(date,id,meal), dn = !!S.dl[k], p = dn ? Number(S.dl[k].p) || 0 : price(c,meal), ex = !!S.ex[k];
+      return `<article class="card ${dn?'done':''}"><div class="r1">${mark(c)}<h3>${esc(c.n)}</h3><b class="pr">${rs(p)}</b></div>
+<p class="ad">${esc(c.a || 'No area')}${c.ad ? ' · ' + esc(c.ad) : ''}${c.nt ? ' · ' + esc(c.nt) : ''}</p>
+<div class="r3"><a class="ph" href="tel:+91${esc(phone(c.ph))}">${esc(fmtPh(phone(c.ph)))}</a><a class="wa" href="${esc(wa(c.ph))}" target="_blank" rel="noopener">WhatsApp</a>${badge(L[id])}</div>
+<button class="big ${dn?'on':''}" data-act="tog" data-id="${esc(id)}">${dn ? 'Delivered ✓ — tap to undo' : 'Mark delivered'}</button>
+${ex && !dn ? `<button class="lnk" data-act="unx" data-id="${esc(id)}">Remove from this meal</button>` : ''}</article>`;
+    }).join('');
+  }
+  h += `<button class="sec" data-act="extra">+ Add someone just for this ${MEALS[meal].toLowerCase()}</button>`;
+  if (list.length) h += `<button class="sec" data-act="copylist">Copy list for delivery person</button>`;
+  return h;
+}
+
+function vCust(L){
+  const all = Object.entries(S.cust).map(([id,c]) => ({id,c}));
+  let h = `<button class="main" data-act="addc">+ Add customer</button>`;
+  if (!all.length) return h + `<div class="empty"><h2>No customers yet</h2><p>Tap the yellow button to add one. You only need a name and a mobile number to start.</p></div>`;
+  h += `<input class="search" id="q" type="search" placeholder="Search name, mobile or area" value="${esc(q)}" autocomplete="off">`;
+  const t = q.trim().toLowerCase();
+  const show = all.filter(({c}) => !t || [c.n,c.ph,c.a,c.ad].join(' ').toLowerCase().includes(t)).sort((a,b) => (a.c.n||'').localeCompare(b.c.n||''));
+  const act = show.filter(x => x.c.on !== false), pau = show.filter(x => x.c.on === false);
+  const row = ({id,c}) => `<button class="row" data-act="openc" data-id="${esc(id)}">${mark(c)}<span class="t"><b>${esc(c.n)}</b><small>${esc(c.a || 'No area')} · ${esc(fmtPh(phone(c.ph)))}</small></span><span><span class="ml">${(c.m||[]).map(m => MEALS[m][0]).join(' · ') || '—'}</span><br>${badge(L[id])}</span></button>`;
+  h += `<p class="sum"><span><b>${act.length}</b> active</span><span>B = Breakfast · L = Lunch · D = Dinner</span></p>` + act.map(row).join('');
+  if (!show.length) h += '<div class="empty"><p>No one matches that search.</p></div>';
+  if (pau.length) h += `<button class="sec" data-act="paused">${showPaused ? 'Hide' : 'Show'} paused customers (${pau.length})</button>` + (showPaused ? pau.map(row).join('') : '');
+  return h;
+}
+
+function vMoney(L){
+  const due = Object.entries(L).filter(([id,x]) => S.cust[id] && x.due > 0).sort((a,b) => b[1].due - a[1].due);
+  const total = due.reduce((s,[,x]) => s + x.due, 0), mon = today.slice(0,7);
+  const got = Object.values(S.pay).filter(p => String(p.d||'').startsWith(mon)).reduce((s,p) => s + (Number(p.a)||0), 0);
+  let h = `<div class="hero"><div class="n">${rs(total)}</div><p>to collect from ${due.length} ${due.length === 1 ? 'person' : 'people'} · ${rs(got)} collected this month</p></div>`;
+  if (!due.length) h += `<div class="empty"><h2>Nobody owes you</h2><p>When you mark meals delivered, the money owed shows up here.</p></div>`;
+  h += due.map(([id,x]) => { const c = S.cust[id];
+    const msg = `Hi ${c.n}, your meal balance is ${rs(x.due)} till ${nice(today)} (${x.meals} meals). Please pay by GPay or cash. Thank you! – ${cfg().name}`;
+    return `<article class="card"><div class="r1">${mark(c)}<h3>${esc(c.n)}</h3><b class="pr" style="color:var(--duet)">${rs(x.due)}</b></div>
+<p class="ad">${esc(c.a || 'No area')} · ${x.meals} meals = ${rs(x.charged)} · paid ${rs(x.paid)}</p>
+<div class="acts"><button data-act="payc" data-id="${esc(id)}">Got payment</button><a class="wa" href="${esc(wa(c.ph,msg))}" target="_blank" rel="noopener">Remind on WhatsApp</a></div></article>`; }).join('');
+  const recent = Object.entries(S.pay).sort((a,b) => String(b[1].d||'').localeCompare(String(a[1].d||'')) || (b[1].at||0) - (a[1].at||0)).slice(0,25);
+  if (recent.length) h += `<h2 class="h">Recent payments</h2>` + recent.map(([pid,p]) => `<button class="row" data-act="openp" data-id="${esc(pid)}"><span class="t"><b>${esc(S.cust[p.c] ? S.cust[p.c].n : (p.cn || 'Deleted customer'))}</b><small>${esc(nice(p.d))} · ${esc(p.t || 'Cash')}${p.n ? ' · ' + esc(p.n) : ''}</small></span><b style="color:var(--okt)">${rs(p.a)}</b></button>`).join('');
+  return h;
+}
+
+function render(){
+  const L = ledger();
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.id === tab ? 'page' : 'false'));
+  const td = Object.entries(L).filter(([id,x]) => S.cust[id] && x.due > 0).reduce((s,[,x]) => s + x.due, 0);
+  $('#duetab').textContent = td > 0 ? rs(td) + ' due' : '';
+  $('#bn').firstChild.textContent = cfg().name;
+  const focus = document.activeElement && document.activeElement.id === 'q', pos = focus ? document.activeElement.selectionStart : 0;
+  $('#app').innerHTML = tab === 'today' ? vToday(L) : tab === 'cust' ? vCust(L) : vMoney(L);
+  if (focus) { const i = $('#q'); if (i) { i.focus(); i.setSelectionRange(pos,pos); } }
+}
+
+/* ---------- sheets (forms) ---------- */
+const ov = $('#ov'), sh = $('#sh');
+function open(html){ sh.innerHTML = html; ov.hidden = false; sh.scrollTop = 0; }
+function close(){ ov.hidden = true; sh.innerHTML = ''; }
+ov.addEventListener('click', e => { if (e.target === ov) close(); });
+const head = t => `<h2><span>${t}</span><button class="x" data-act="close" aria-label="Close">×</button></h2>`;
+let tt; function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2600); }
+
+function custForm(id){
+  const c = id ? S.cust[id] : {v:'V', m:['B','L','D'], a:''}, f = cfg();
+  const areas = [...new Set(AREAS.concat(Object.values(S.cust).map(x => x.a).filter(Boolean)))];
+  open(head(id ? 'Edit customer' : 'New customer') + `<form id="cf" data-id="${esc(id||'')}">
+<label class="f" for="fn">Name</label><input class="in" id="fn" value="${esc(c.n)}" autocomplete="off">
+<label class="f" for="fp">Mobile number</label><input class="in" id="fp" type="tel" inputmode="numeric" value="${esc(phone(c.ph))}" placeholder="10 digits">
+<label class="f" for="fa">Area</label><input class="in" id="fa" list="al" value="${esc(c.a)}" placeholder="Pick or type an area"><datalist id="al">${areas.map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+<label class="f" for="fd">House / room / landmark <small>(optional)</small></label><input class="in" id="fd" value="${esc(c.ad)}" placeholder="e.g. Shanthi Mansion, Room 12">
+<label class="f">Food type</label><div class="two"><button type="button" class="tg" data-act="veg" data-id="V" aria-pressed="${c.v !== 'N'}"><span class="mk"></span>Veg</button><button type="button" class="tg" data-act="veg" data-id="N" aria-pressed="${c.v === 'N'}"><span class="mk n"></span>Non-veg</button></div>
+<label class="f">Which meals? And the price you fixed for each</label>
+${Object.entries(MEALS).map(([k,n]) => { const on = (c.m||[]).includes(k); return `<div class="mr ${on?'':'off'}" data-m="${k}"><button type="button" class="tg" data-act="mt" data-id="${k}" aria-pressed="${on}">${n}</button><input class="in" id="p${k}" type="number" inputmode="numeric" min="0" value="${esc(c.p && c.p[k] != null ? c.p[k] : f[k])}" aria-label="${n} price in rupees"></div>`; }).join('')}
+<p class="sum" id="ftot"></p>
+<label class="f" for="fo">Note <small>(optional)</small></label><input class="in" id="fo" value="${esc(c.nt)}" placeholder="e.g. less spicy, no onion">
+<p class="err" id="ferr"></p>
+<button class="main" type="submit">Save customer</button></form>`);
+  ftot();
+}
+function ftot(){ const el = $('#ftot'); if (!el) return; let s = 0; sh.querySelectorAll('.mr[data-m]').forEach(r => { if (!r.classList.contains('off')) s += Number($('#p'+r.dataset.m).value) || 0; }); el.innerHTML = `Full day for this customer: <b>${rs(s)}</b>`; }
+sh.addEventListener('input', e => { if (e.target.id && /^p[BLD]$/.test(e.target.id)) ftot(); });
+sh.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'cf') {
+    const id = e.target.dataset.id || uid(), old = S.cust[id] || {};
+    const n = $('#fn').value.trim(); const ph = phone($('#fp').value).replace(/^(91|0)(?=\d{10}$)/,'');
+    const m = [...sh.querySelectorAll('.mr[data-m]')].filter(r => !r.classList.contains('off')).map(r => r.dataset.m);
+    const err = !n ? 'Please type a name.' : ph.length !== 10 ? 'Please type a 10-digit mobile number.' : !m.length ? 'Pick at least one meal.' : '';
+    if (err) { $('#ferr').textContent = err; return; }
+    const p = {}; ['B','L','D'].forEach(k => p[k] = Number($('#p'+k).value) || 0);
+    put('cust', id, {n, ph, a:$('#fa').value.trim(), ad:$('#fd').value.trim(), v: sh.querySelector('[data-act=veg][aria-pressed=true]').dataset.id, m, p, nt:$('#fo').value.trim(), on: old.on !== false, at: old.at || Date.now()});
+    close(); toast('Saved ' + n);
+  }
+  if (e.target.id === 'pf') {
+    const a = Number($('#pa').value); if (!(a > 0)) { $('#perr').textContent = 'Type the amount you received.'; return; }
+    const cid = e.target.dataset.id;
+    put('pay', uid(), {c:cid, cn:S.cust[cid].n, a, t: sh.querySelector('[data-act=ptype][aria-pressed=true]').dataset.id, d: $('#pd').value || today, n: $('#pn').value.trim(), at: Date.now()});
+    close(); toast(rs(a) + ' saved for ' + S.cust[cid].n);
+  }
+  if (e.target.id === 'sf') {
+    const o = {name: $('#sn').value.trim() || 'Tiffin Book'}; ['B','L','D'].forEach(k => o[k] = Number($('#s'+k).value) || 0);
+    put('cfg', 'main', o); close(); toast('Settings saved');
+  }
+});
+
+function payForm(id){
+  const x = ledger()[id] || {due:0};
+  open(head('Got payment') + `<form id="pf" data-id="${esc(id)}"><p style="margin:0">${mark(S.cust[id])} <b>${esc(S.cust[id].n)}</b> · ${x.due > 0 ? rs(x.due) + ' due' : 'nothing due'}</p>
+<label class="f" for="pa">Amount received (₹)</label><input class="in" id="pa" type="number" inputmode="numeric" min="1" value="${x.due > 0 ? Math.round(x.due) : ''}">
+<label class="f">Paid by</label><div class="two"><button type="button" class="tg" data-act="ptype" data-id="Cash" aria-pressed="true">Cash</button><button type="button" class="tg" data-act="ptype" data-id="UPI" aria-pressed="false">GPay / UPI</button></div>
+<label class="f" for="pd">Date</label><input class="in" id="pd" type="date" value="${today}">
+<label class="f" for="pn">Note <small>(optional)</small></label><input class="in" id="pn" placeholder="e.g. advance for next week">
+<p class="err" id="perr"></p><button class="main" type="submit">Save payment</button></form>`);
+}
+
+function custSheet(id){
+  const c = S.cust[id], x = ledger()[id] || {meals:0,charged:0,paid:0,due:0}, ev = [];
+  for (const o of Object.values(S.dl)) if (o.c === id) ev.push({d:o.d, s:o.m, t: MEALS[o.m] || o.m, a:-(Number(o.p)||0)});
+  for (const p of Object.values(S.pay)) if (p.c === id) ev.push({d:p.d, s:'Z', t:'Paid · ' + (p.t || 'Cash'), a:Number(p.a)||0});
+  ev.sort((a,b) => String(b.d).localeCompare(String(a.d)) || b.s.localeCompare(a.s));
+  open(head(`${mark(c)} ${esc(c.n)}`) + `<p class="ad" style="margin-top:-6px">${esc(c.a || 'No area')}${c.ad ? ' · ' + esc(c.ad) : ''} · ${c.v === 'N' ? 'Non-veg' : 'Veg'}${c.on === false ? ' · <b>Paused</b>' : ''}</p>
+<div class="r3"><a class="ph" href="tel:+91${esc(phone(c.ph))}">${esc(fmtPh(phone(c.ph)))}</a><a class="wa" href="${esc(wa(c.ph))}" target="_blank" rel="noopener">WhatsApp</a>${badge(x)}</div>
+<p class="sum"><span>${(c.m||[]).map(m => `${MEALS[m]} <b>${rs(price(c,m))}</b>`).join(' · ')}</span></p>
+<p class="sum"><span><b>${x.meals}</b> ${x.meals === 1 ? 'meal' : 'meals'} delivered = <b>${rs(x.charged)}</b></span><span>Paid <b>${rs(x.paid)}</b></span></p>
+<button class="main" data-act="payc" data-id="${esc(id)}">Got payment</button>
+<div class="two"><button class="sec" data-act="editc" data-id="${esc(id)}">Edit details</button><button class="sec" data-act="pause" data-id="${esc(id)}">${c.on === false ? 'Start again' : 'Pause'}</button></div>
+<h2 class="h">History</h2><div class="hist">${ev.length ? ev.slice(0,40).map(e => `<div><span>${esc(nice(e.d))} · ${esc(e.t)}</span><span class="${e.a > 0 ? 'pos' : ''}">${e.a > 0 ? '+' : ''}${rs(e.a)}</span></div>`).join('') : '<div><span>Nothing yet</span></div>'}</div>
+<button class="sec dang" data-act="delc" data-id="${esc(id)}" style="margin-top:22px">Delete customer</button>`);
+}
+
+function settingsSheet(msg){
+  const f = cfg();
+  open(head('Settings') + `<h2 class="h" style="margin-top:0">Google Sheet</h2>
+<p class="ad">${conf.url ? 'Connected. Every change also saves to your Google Sheet.' : 'Paste the Web app link and PIN from your Google Sheet script.'}</p>
+<label class="f" for="gu">Web app link (ends in /exec)</label><input class="in" id="gu" type="url" value="${esc(conf.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+<label class="f" for="gk">PIN</label><input class="in" id="gk" value="${esc(conf.key)}" autocomplete="off">
+<p class="err" id="gerr">${esc(msg || '')}</p>
+<button class="main" type="button" data-act="testconn">${conf.url ? 'Save and check connection' : 'Connect'}</button>
+${conf.url ? `<button class="sec" type="button" data-act="syncnow">Save to Google Sheet now${outbox.length ? ` (${outbox.length} waiting)` : ''}</button><button class="sec" type="button" data-act="share">Copy link + PIN for another phone</button>` : ''}
+<form id="sf"><h2 class="h">Kitchen</h2><label class="f" for="sn">Kitchen name</label><input class="in" id="sn" value="${esc(f.name)}">
+<label class="f">Starting price for new customers (₹)</label>${Object.entries(MEALS).map(([k,n]) => `<div class="mr"><span>${n}</span><input class="in" id="s${k}" type="number" inputmode="numeric" min="0" value="${esc(f[k])}"></div>`).join('')}
+<p class="ad">Changing these does not change prices you already fixed for a customer.</p><button class="main" type="submit">Save kitchen settings</button></form>
+<h2 class="h">Install on this phone</h2><p class="ad">Android Chrome: tap ⋮ then <b>Add to Home screen</b> (or <b>Install app</b>). iPhone Safari: tap Share then <b>Add to Home Screen</b>. After that it opens without internet.</p>
+<h2 class="h">Backup</h2><button class="sec" data-act="backup">Copy backup</button>`);
+}
+
+/* ---------- button actions ---------- */
+const A = {
+  tab: id => { tab = id; close(); render(); scrollTo(0,0); },
+  day: n => { const d = pdate(date); if (n === '0') date = today; else { d.setDate(d.getDate() + Number(n)); date = ymd(d); } render(); },
+  meal: k => { meal = k; render(); },
+  tog: id => { const k = dkey(date,id,meal); if (S.dl[k]) del('dl', k); else put('dl', k, {d:date, m:meal, c:id, cn:S.cust[id].n, p:price(S.cust[id], meal)}); },
+  unx: id => del('ex', dkey(date,id,meal)),
+  extra: () => { const on = new Set(onMeal(date,meal).map(x => x.id)), rest = Object.entries(S.cust).filter(([id]) => !on.has(id)).sort((a,b) => a[1].n.localeCompare(b[1].n));
+    open(head(`Add to ${MEALS[meal].toLowerCase()} · ${esc(nice(date))}`) + (rest.length ? '<p class="ad">Only for this one meal. Their normal plan stays the same.</p>' + rest.map(([id,c]) => `<button class="row" data-act="addx" data-id="${esc(id)}">${mark(c)}<span class="t"><b>${esc(c.n)}</b><small>${esc(c.a || 'No area')}</small></span><b>${rs(price(c,meal))}</b></button>`).join('') : '<p>Everyone is already on this meal.</p>') + '<button class="sec" data-act="addc">+ New customer</button>'); },
+  addx: id => { put('ex', dkey(date,id,meal), {d:date, m:meal, c:id}); close(); toast(S.cust[id].n + ' added'); },
+  addc: () => custForm(null),
+  editc: id => custForm(id),
+  openc: id => custSheet(id),
+  payc: id => payForm(id),
+  veg: (k,b) => b.parentNode.querySelectorAll('.tg').forEach(t => t.setAttribute('aria-pressed', t === b)),
+  ptype: (k,b) => b.parentNode.querySelectorAll('.tg').forEach(t => t.setAttribute('aria-pressed', t === b)),
+  mt: (k,b) => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.parentNode.classList.toggle('off', !on); ftot(); },
+  pause: id => { const c = Object.assign({}, S.cust[id]); c.on = c.on === false; put('cust', id, c); custSheet(id); toast(c.on ? c.n + ' is active again' : c.n + ' paused – hidden from Today'); },
+  delc: id => open(head('Delete customer?') + `<p>Delete <b>${esc(S.cust[id].n)}</b>? Their meals and payments stay in your Google Sheet, but they disappear from the app. To stop meals for a while, use <b>Pause</b> instead.</p><button class="main" style="background:var(--nv);color:#fff" data-act="delc2" data-id="${esc(id)}">Yes, delete</button><button class="sec" data-act="openc" data-id="${esc(id)}">No, go back</button>`),
+  delc2: id => { const n = S.cust[id].n; del('cust', id); close(); toast(n + ' deleted'); },
+  openp: pid => { const p = S.pay[pid]; open(head('Payment') + `<p><b>${rs(p.a)}</b> from ${esc(S.cust[p.c] ? S.cust[p.c].n : (p.cn || 'deleted customer'))} on ${esc(nice(p.d))} by ${esc(p.t || 'Cash')}${p.n ? '<br>' + esc(p.n) : ''}</p><button class="sec dang" data-act="delp" data-id="${esc(pid)}">Delete this payment (entered by mistake)</button><button class="sec" data-act="close">Close</button>`); },
+  delp: pid => { del('pay', pid); close(); toast('Payment deleted'); },
+  paused: () => { showPaused = !showPaused; render(); },
+  close: () => close(),
+  skip: () => { skipped = true; persist(); render(); },
+  settings: () => settingsSheet(),
+  syncnow: () => { sync(); close(); toast('Saving…'); },
+  testconn: async (k,b) => {
+    const url = $('#gu').value.trim(), key = $('#gk').value.trim(), er = $('#gerr');
+    if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) { er.textContent = 'That does not look like a Google Apps Script link. It starts with https://script.google.com/'; return; }
+    if (!key) { er.textContent = 'Type the PIN you put in the script.'; return; }
+    b.disabled = true; b.textContent = 'Checking…'; er.textContent = '';
+    try {
+      const j = await call(url, key, []);
+      if (!j.ok) { er.textContent = j.error === 'wrong_pin' ? 'Wrong PIN. It must match the PIN in the script exactly.' : 'Sheet said: ' + j.error; }
+      else { conf = {url, key}; lastErr = ''; persist(); close(); toast('Connected to Google Sheet ✓'); sync(); return; }
+    } catch(e) { er.textContent = e && e.kind === 'link' ? 'Google did not send data back. Check that the deployment has "Who has access: Anyone".' : 'Could not reach Google. Check internet, or that the link is right.'; }
+    b.disabled = false; b.textContent = 'Connect';
+  },
+  share: () => copy(`Tiffin Book – Google Sheet connection\nApp: ${location.origin + location.pathname}\nLink: ${conf.url}\nPIN: ${conf.key}`, 'Copied – send it to the other phone'),
+  copylist: () => { const list = onMeal(date,meal).filter(x => !S.dl[dkey(date,x.id,meal)]).sort((a,b) => (a.c.a||'').localeCompare(b.c.a||'') || a.c.n.localeCompare(b.c.n));
+    const t = `${MEALS[meal]} – ${nice(date)} (${list.length})\n` + list.map((x,i) => `${i+1}. ${x.c.n} – ${x.c.v === 'N' ? 'NON-VEG' : 'VEG'} – ${fmtPh(phone(x.c.ph))} – ${x.c.a || ''}${x.c.ad ? ', ' + x.c.ad : ''}`).join('\n');
+    copy(t, 'Delivery list copied – paste it in WhatsApp'); },
+  backup: () => copy(JSON.stringify({saved: today, ...S}), 'Backup copied – paste it in WhatsApp to yourself'),
+};
+function copy(t, msg){
+  const show = () => open(head('Copy this') + `<p class="ad">Press and hold inside the box, choose Select all, then Copy.</p><textarea class="in" readonly>${esc(t)}</textarea>`);
+  try { navigator.clipboard.writeText(t).then(() => toast(msg), show); } catch(e) { show(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const f = A[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.id, b); } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; render(); } });
+window.addEventListener('online', sync);
+window.addEventListener('offline', status);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+load(); render(); status(); sync();
+}
+</script>
+</body>
+</html>
